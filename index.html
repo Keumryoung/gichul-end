@@ -327,7 +327,9 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
 .qrbtns{display:flex; flex-direction:column; gap:8px; margin-top:16px}
 
 /* 최하단 안내 캡션 */
-.foot-note{margin:8px 0 0; padding:0 4px; text-align:center; font-size:12px; line-height:1.5; color:var(--quiet)}
+.foot{margin:8px 0 0; padding:0 4px; display:flex; flex-direction:column; gap:2px; text-align:center}
+.foot-note{margin:0; font-size:12px; line-height:1.5; color:var(--quiet)}
+.foot-credit{margin:0; font-size:12px; line-height:1.55; color:var(--quiet); font-weight:600; text-wrap:balance}
 
 @media (prefers-reduced-motion: reduce){
   *{transition:none !important}
@@ -461,7 +463,10 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
     </div>
   </section>
 
-  <p class="foot-note">학습용 예문은 AI 보조로 작성되었습니다.</p>
+  <footer class="foot">
+    <p class="foot-note">학습용 예문은 AI 보조로 작성되었습니다.</p>
+    <p class="foot-credit">© 2026 주금령 · 「기출의 끝」 (ISBN 979-11-12-41169-3)</p>
+  </footer>
 </div>
 
 <script src="vocab_data.js"></script>
