@@ -1304,6 +1304,29 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
   renderList();
 })();
 </script>
+<script data-goatcounter="https://gichul-end.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<script>
+/* GoatCounter 방문 통계 보조: 홈 화면(독립 실행) 앱으로 열 때와 홈 화면에 설치될 때를 커스텀 이벤트로 센다. 화면에는 아무것도 표시하지 않는다. */
+(function () {
+  function gcEvent(name, title) {
+    var tries = 0;
+    (function attempt() {
+      if (window.goatcounter && typeof window.goatcounter.count === 'function') {
+        window.goatcounter.count({ path: name, title: title, event: true });
+      } else if (tries++ < 50) {
+        setTimeout(attempt, 200);
+      }
+    })();
+  }
+  try {
+    var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    if (standalone) gcEvent('open-standalone', '홈 화면 앱으로 열기');
+  } catch (e) {}
+  window.addEventListener('appinstalled', function () {
+    gcEvent('install-home-screen', '홈 화면에 설치');
+  });
+})();
+</script>
 <script>
 /* PWA 서비스 워커 (https 또는 localhost에서만 등록) */
 (function () {
