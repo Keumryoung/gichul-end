@@ -234,6 +234,7 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
 
 /* 목록 */
 .listmeta{display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:2px 4px 0; font-size:12px; color:var(--quiet)}
+.partnote{margin:2px 4px 0; font-size:12px; line-height:1.5; color:var(--quiet)}
 .cards{display:grid; grid-template-columns:minmax(0,1fr); gap:10px; align-items:start}
 @media (min-width:680px){ .cards{grid-template-columns:repeat(2, minmax(0,1fr))} }
 .wcard{
@@ -445,6 +446,7 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
         <button class="switch" id="hideSw" type="button" role="switch" aria-checked="false" aria-labelledby="hideLabel" data-act="toggle-hide"><span class="trk"><span class="knob"></span></span></button>
       </div>
     </div>
+    <p id="partNote" class="hint partnote" hidden></p>
     <div class="listmeta"><span id="listCount"></span><span id="listShown"></span></div>
     <div id="listCards" class="cards"></div>
     <div id="listEmpty" class="empty" hidden></div>
@@ -556,7 +558,6 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
   });
   var BY_ID = new Map();
   ITEMS.forEach(function (it) { BY_ID.set(it.id, it); });
-  var P4_PI = { p4a: 3, p4b: 4, p4c: 5 };
   var PART_LABEL = {};
   D.parts.forEach(function (p) { PART_LABEL[p.id] = p.label; });
   var PART_INDEX = {};
@@ -671,6 +672,7 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
   var viewList = $('view-list'), viewCard = $('view-card'), viewQuiz = $('view-quiz');
   var qInput = $('q'), qClear = $('qClear');
   var partChipsList = $('partChips-list'), subChipsList = $('subChips-list'), statusChipsList = $('statusChips-list');
+  var partNote = $('partNote');
   var hideSw = $('hideSw');
   var listCount = $('listCount'), listShown = $('listShown'), listCards = $('listCards'), listEmpty = $('listEmpty'), moreBtn = $('moreBtn');
   var partChipsCard = $('partChips-card'), subChipsCard = $('subChips-card'), statusChipsCard = $('statusChips-card');
@@ -704,11 +706,6 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
   // ---------- 필터 ----------
   function itemInScope(it, part, sub) {
     if (part === 'all') return true;
-    if (part === 'p4') {
-      if (it.pi < 3) return false;
-      if (sub && it.pi !== P4_PI[sub]) return false;
-      return true;
-    }
     if (it.pi !== PART_INDEX[part]) return false;
     if (sub && it.grp !== sub) return false;
     return true;
@@ -765,6 +762,12 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
     partChipsQuiz.innerHTML = ph; subChipsQuiz.innerHTML = sh; subChipsQuiz.hidden = !sh;
     hideSw.setAttribute('aria-checked', S.hide ? 'true' : 'false');
     qAutoSw.setAttribute('aria-checked', S.quizAuto ? 'true' : 'false');
+    var pnote = '';
+    if (S.part !== 'all') {
+      for (var pi = 0; pi < D.parts.length; pi++) if (D.parts[pi].id === S.part && D.parts[pi].note) pnote = D.parts[pi].note;
+    }
+    partNote.textContent = pnote;
+    partNote.hidden = !pnote;
   }
 
   function setPart(p) {
@@ -800,7 +803,7 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
       : meanHTML(it);
     return '<article class="wcard' + (hide ? ' is-hidden' : '') + '" data-id="' + id + '">' +
       '<div class="wtop">' +
-        '<div class="wtitle"><h3 class="wword">' + esc(it.word) + '</h3><span class="wipa">[' + esc(it.ipa) + ']</span><span class="wpos">' + esc(posText(it)) + '</span></div>' +
+        '<div class="wtitle"><h3 class="wword">' + esc(it.word) + '</h3><span class="wipa">[' + esc(it.ipa) + ']</span>' + (posText(it) ? '<span class="wpos">' + esc(posText(it)) + '</span>' : '') + '</div>' +
         '<button class="speakbtn" type="button" data-act="speak" data-id="' + id + '" aria-label="' + esc(it.word) + ' 발음 듣기" title="발음 듣기">' + glyph('speak') + '</button>' +
       '</div>' +
       mean +
@@ -911,7 +914,7 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
     flashFront.innerHTML =
       '<span class="fc-word' + fcWordClass(it.word) + '">' + esc(it.word) + '</span>' +
       '<span class="fc-ipa">[' + esc(it.ipa) + ']</span>' +
-      '<span class="fc-pos">' + esc(posText(it)) + '</span>' +
+      (posText(it) ? '<span class="fc-pos">' + esc(posText(it)) + '</span>' : '') +
       state +
       '<span class="fc-hint">탭하여 뜻 보기</span>';
     var back = '';
@@ -1058,6 +1061,7 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
     qWord.textContent = q.item.word;
     qIpa.textContent = '[' + q.item.ipa + ']';
     qPosLabel.textContent = posText(q.item);
+    qPosLabel.hidden = !posText(q.item);
     var answered = q.picked !== null;
     var html = [];
     for (var i = 0; i < q.options.length; i++) {
