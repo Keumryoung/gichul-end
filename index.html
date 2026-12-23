@@ -1379,8 +1379,15 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
 </script>
 <script data-goatcounter="https://gichul-end.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>
-/* GoatCounter 방문 통계 보조: 홈 화면(독립 실행) 앱으로 열 때와 홈 화면에 설치될 때를 커스텀 이벤트로 센다. 화면에는 아무것도 표시하지 않는다. */
+/* GoatCounter 방문 통계 보조: 홈 화면(독립 실행) 앱으로 열 때와 홈 화면에 설치될 때를 커스텀 이벤트로 센다.
+   최초 방문(first-open)과 최초 홈 화면 설치(first-install)는 기기당 평생 1회만 localStorage 플래그로 보낸다.
+   localhost·file·자동화(navigator.webdriver) 환경에서는 보내지 않는다. 화면에는 아무것도 표시하지 않는다. */
 (function () {
+  var SKIP = false;
+  try {
+    var h = location.hostname;
+    SKIP = location.protocol === 'file:' || h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || navigator.webdriver === true;
+  } catch (e) {}
   function gcEvent(name, title) {
     var tries = 0;
     (function attempt() {
@@ -1391,13 +1398,44 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
       }
     })();
   }
+  var pending = {};
+  // 기기당 1회 이벤트: goatcounter 로드까지 최대 10회(300ms 간격) 재시도, 전송(필터 통과) 성공 시에만 플래그 저장
+  function gcOnce(flagKey, name, title) {
+    if (SKIP || pending[flagKey]) return;
+    try { if (localStorage.getItem(flagKey)) return; } catch (e) { return; }
+    pending[flagKey] = true;
+    var tries = 0;
+    (function attempt() {
+      var sent = false;
+      try {
+        if (window.goatcounter && typeof window.goatcounter.count === 'function') {
+          if (typeof window.goatcounter.filter === 'function' && window.goatcounter.filter()) {
+            sent = false; // GoatCounter가 보내지 않는 환경(프레임·localhost 등)
+          } else {
+            window.goatcounter.count({ path: name, title: title, event: true });
+            sent = true;
+          }
+        }
+      } catch (e) { sent = false; }
+      if (sent) {
+        try { localStorage.setItem(flagKey, '1'); } catch (e) {}
+        return;
+      }
+      if (tries++ < 10) setTimeout(attempt, 300);
+    })();
+  }
   try {
     var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
-    if (standalone) gcEvent('open-standalone', '홈 화면 앱으로 열기');
+    if (standalone) {
+      gcEvent('open-standalone', '홈 화면 앱으로 열기');
+      gcOnce('gc_first_install_sent', 'first-install', '최초 홈화면 설치(기기당 1회)');
+    }
   } catch (e) {}
   window.addEventListener('appinstalled', function () {
     gcEvent('install-home-screen', '홈 화면에 설치');
+    gcOnce('gc_first_install_sent', 'first-install', '최초 홈화면 설치(기기당 1회)');
   });
+  gcOnce('gc_first_open_sent', 'first-open', '최초 방문(기기당 1회)');
 })();
 </script>
 <script>
