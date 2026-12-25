@@ -251,6 +251,9 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
 .m2{display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 6px}
 .m2 .mline{display:inline-flex; align-items:baseline; flex-wrap:wrap; gap:5px}
 .mtag{font-size:12px; font-weight:600; color:var(--quiet); white-space:nowrap}
+/* 다품사 뜻: 품사가 바뀌는 줄 앞 작은 회색 품사 약어와 그 뒤 발음 기호 */
+.mpos{font-size:.78em; font-weight:600; color:var(--quiet); white-space:nowrap}
+.mipa{font-family:var(--mono); font-size:.84em; font-weight:500; color:var(--accent); letter-spacing:-.01em}
 .marrow{color:var(--quiet); font-weight:600}
 .m2 b{font-weight:700}
 .meanhide{
@@ -376,6 +379,8 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
 .opt.correct{background:var(--good-bg); border-color:var(--good-bg); color:var(--good-on)}
 .opt.wrong{background:var(--bad-bg); border-color:var(--bad-bg); color:var(--bad-on)}
 .opt.dim{opacity:.45}
+.opt.correct .mpos, .opt.wrong .mpos{color:inherit; opacity:.85}
+.opt.correct .mipa, .opt.wrong .mipa{color:inherit}
 .fb{display:flex; align-items:flex-start; gap:8px; padding:12px 14px; border-radius:10px; background:var(--fill); border:1px solid var(--line); font-size:14px; line-height:1.5}
 .fb .glyph{width:20px; height:20px; margin-top:2px}
 .fb b{display:block; font-size:15px}
@@ -394,6 +399,8 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
 .wrongrow{display:flex; flex-direction:column; gap:1px; padding:10px 12px; border-radius:10px; background:var(--fill); border:1px solid var(--line-soft); min-width:0}
 .wrongrow b{font-size:15px; font-weight:700; overflow-wrap:anywhere}
 .wrongrow span{font-size:13px; color:var(--quiet); overflow-wrap:anywhere}
+.fb .mpos, .wrongrow .mpos{display:inline; font-size:.82em; font-weight:600; color:var(--quiet)}
+.fb .mipa, .wrongrow .mipa{display:inline; font-size:.86em; font-weight:500; color:var(--accent)}
 .qrbtns{display:flex; flex-direction:column; gap:8px; margin-top:16px}
 
 /* 최하단 안내 캡션 */
@@ -569,6 +576,33 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  // 뜻 안에서 세미콜론(;) 뒤에 다른 품사 약어가 오면 그 지점에서 줄을 바꾸고(세미콜론 제거),
+  // 품사 약어는 작은 연한 회색으로, 바로 뒤에 [발음 기호]가 있으면 파란 IPA로 보여 준다.
+  // 품사가 바뀌지 않는 일반 다의어 구분 세미콜론('찾다; 알게 되다')은 그대로 둔다. (책 내지 _meaning_html과 같은 규칙)
+  var POSBREAK_RE = /;\s*((?:\([^)]+\)\s*)?(?:vi\.,\s*vt\.|vt\.,\s*vi\.|n\.|vt\.|vi\.|a\.|ad\.|prep\.|conj\.|pron\.|int\.|interj\.|aux\.))/g;
+  var POS_PAREN_RE = /^(\([^)]+\)\s*)?([\s\S]*)$/;
+  var POS_IPA_RE = /^\s*\[([^\]]+)\]/;
+  function meaningHTML(meaning) {
+    if (typeof meaning !== 'string') return esc(meaning);
+    var out = '', last = 0, m;
+    POSBREAK_RE.lastIndex = 0;
+    while ((m = POSBREAK_RE.exec(meaning)) !== null) {
+      out += esc(meaning.slice(last, m.index));
+      var pm = POS_PAREN_RE.exec(m[1]);
+      var paren = (pm && pm[1]) || '';
+      var pos = pm ? pm[2] : m[1];
+      out += '<br><span class="mpos">' + esc(paren + pos) + '</span>';
+      var end = m.index + m[0].length;
+      var im = POS_IPA_RE.exec(meaning.slice(end));
+      if (im) {
+        out += ' <span class="mipa">[' + esc(im[1]) + ']</span>';
+        end += im[0].length;
+      }
+      last = end;
+    }
+    out += esc(meaning.slice(last));
+    return out;
+  }
   // 인라인 SVG 아이콘(외부 심볼·이미지 의존 없음)
   var GLYPH_SVG = {
     'search': '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
@@ -601,15 +635,22 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
     return it.meaning;
   }
   function optionText(it) { return isExt(it) ? it.meaning[1] : it.meaning; }
+  function fullMeaningHTML(it) {
+    if (isExt(it)) {
+      var bp = it.pos[0], ep = it.pos[1];
+      return '(기본) ' + esc(bp) + ' ' + meaningHTML(it.meaning[0]) + ' → (확장) ' + esc(ep) + ' ' + meaningHTML(it.meaning[1]);
+    }
+    return meaningHTML(it.meaning);
+  }
   function meanHTML(it) {
     if (isExt(it)) {
       return '<div class="wmean m2">' +
-        '<span class="mline"><span class="mtag">기본 ' + esc(it.pos[0]) + '</span><span>' + esc(it.meaning[0]) + '</span></span>' +
+        '<span class="mline"><span class="mtag">기본 ' + esc(it.pos[0]) + '</span><span>' + meaningHTML(it.meaning[0]) + '</span></span>' +
         '<span class="marrow" aria-hidden="true">→</span>' +
-        '<span class="mline"><span class="mtag">확장 ' + esc(it.pos[1]) + '</span><b>' + esc(it.meaning[1]) + '</b></span>' +
+        '<span class="mline"><span class="mtag">확장 ' + esc(it.pos[1]) + '</span><b>' + meaningHTML(it.meaning[1]) + '</b></span>' +
         '</div>';
     }
-    return '<div class="wmean">' + esc(it.meaning) + '</div>';
+    return '<div class="wmean">' + meaningHTML(it.meaning) + '</div>';
   }
 
   // ---------- 저장 (사용자가 탭한 단어만 개별 키) ----------
@@ -919,11 +960,11 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
       '<span class="fc-hint">탭하여 뜻 보기</span>';
     var back = '';
     if (isExt(it)) {
-      back += '<span class="fc-basic"><span class="mtag">기본 ' + esc(it.pos[0]) + '</span> ' + esc(it.meaning[0]) + '</span>' +
+      back += '<span class="fc-basic"><span class="mtag">기본 ' + esc(it.pos[0]) + '</span> ' + meaningHTML(it.meaning[0]) + '</span>' +
         '<span class="fc-arrow" aria-hidden="true">→</span>' +
-        '<span class="fc-mean"><span class="mtag">확장 ' + esc(it.pos[1]) + '</span> ' + esc(it.meaning[1]) + '</span>';
+        '<span class="fc-mean"><span class="mtag">확장 ' + esc(it.pos[1]) + '</span> ' + meaningHTML(it.meaning[1]) + '</span>';
     } else {
-      back += '<span class="fc-mean">' + esc(it.meaning) + '</span>';
+      back += '<span class="fc-mean">' + meaningHTML(it.meaning) + '</span>';
     }
     back += '<span class="fc-ex">' + esc(it.example) + '</span>' +
       '<span class="fc-meta">' + (it.tag ? esc(it.tag) + '<br>' : '') + esc(it.src) + ' · ' + esc(freqText(it)) + '</span>';
@@ -1071,7 +1112,7 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
         else if (i === q.picked) { cls += ' wrong'; mark = glyph('x'); }
         else cls += ' dim';
       }
-      html.push('<button class="' + cls + '" type="button" data-act="opt" data-i="' + i + '"' + (answered ? ' disabled' : '') + '><span class="otxt">' + esc(q.options[i]) + '</span>' + mark + '</button>');
+      html.push('<button class="' + cls + '" type="button" data-act="opt" data-i="' + i + '"' + (answered ? ' disabled' : '') + '><span class="otxt">' + meaningHTML(q.options[i]) + '</span>' + mark + '</button>');
     }
     qOpts.innerHTML = html.join('');
     if (!answered) {
@@ -1081,11 +1122,11 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
       qFb.hidden = false;
       if (q.picked === q.answer) {
         qFb.className = 'fb ok';
-        qFb.innerHTML = glyph('check-circle') + '<div><b>정답입니다</b><span>' + esc(fullMeaning(q.item)) + '</span></div>';
+        qFb.innerHTML = glyph('check-circle') + '<div><b>정답입니다</b><span>' + fullMeaningHTML(q.item) + '</span></div>';
       } else {
         qFb.className = 'fb no';
         var note = q.savedHere === 'saved' ? '<em>헷갈림으로 저장했습니다</em>' : (q.savedHere === 'already' ? '<em>이미 헷갈림 단어입니다</em>' : (q.savedHere === 'off' ? '' : ''));
-        qFb.innerHTML = glyph('x') + '<div><b>틀렸습니다</b><span>정답: ' + esc(fullMeaning(q.item)) + '</span>' + note + '</div>';
+        qFb.innerHTML = glyph('x') + '<div><b>틀렸습니다</b><span>정답: ' + fullMeaningHTML(q.item) + '</span>' + note + '</div>';
       }
       qNext.hidden = false;
       qNext.textContent = qz.i === n - 1 ? '결과 보기' : '다음 문제';
@@ -1150,7 +1191,7 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
     if (qz.wrong.length) {
       qrWrongWrap.hidden = false;
       qrWrong.innerHTML = qz.wrong.map(function (q) {
-        return '<div class="wrongrow"><b>' + esc(q.item.word) + '</b><span>' + esc(fullMeaning(q.item)) + '</span></div>';
+        return '<div class="wrongrow"><b>' + esc(q.item.word) + '</b><span>' + fullMeaningHTML(q.item) + '</span></div>';
       }).join('');
     } else {
       qrWrongWrap.hidden = true;
