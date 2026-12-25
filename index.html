@@ -252,7 +252,7 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
 .m2 .mline{display:inline-flex; align-items:baseline; flex-wrap:wrap; gap:5px}
 .mtag{font-size:12px; font-weight:600; color:var(--quiet); white-space:nowrap}
 /* 다품사 뜻: 품사가 바뀌는 줄 앞 작은 회색 품사 약어와 그 뒤 발음 기호 */
-.mpos{font-size:.78em; font-weight:600; color:var(--quiet); white-space:nowrap}
+.mpos{display:inline-block; vertical-align:baseline; font-size:11px; font-weight:700; color:var(--quiet); background:var(--pos-bg); border-radius:4px; padding:1px 5px; line-height:1.25; white-space:nowrap}
 .mipa{font-family:var(--mono); font-size:.84em; font-weight:500; color:var(--accent); letter-spacing:-.01em}
 .marrow{color:var(--quiet); font-weight:600}
 .m2 b{font-weight:700}
@@ -379,7 +379,8 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
 .opt.correct{background:var(--good-bg); border-color:var(--good-bg); color:var(--good-on)}
 .opt.wrong{background:var(--bad-bg); border-color:var(--bad-bg); color:var(--bad-on)}
 .opt.dim{opacity:.45}
-.opt.correct .mpos, .opt.wrong .mpos{color:inherit; opacity:.85}
+.opt .mpos{background:var(--line)}
+.opt.correct .mpos, .opt.wrong .mpos{background:rgba(255,255,255,.2); color:inherit; opacity:1}
 .opt.correct .mipa, .opt.wrong .mipa{color:inherit}
 .fb{display:flex; align-items:flex-start; gap:8px; padding:12px 14px; border-radius:10px; background:var(--fill); border:1px solid var(--line); font-size:14px; line-height:1.5}
 .fb .glyph{width:20px; height:20px; margin-top:2px}
@@ -399,7 +400,7 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
 .wrongrow{display:flex; flex-direction:column; gap:1px; padding:10px 12px; border-radius:10px; background:var(--fill); border:1px solid var(--line-soft); min-width:0}
 .wrongrow b{font-size:15px; font-weight:700; overflow-wrap:anywhere}
 .wrongrow span{font-size:13px; color:var(--quiet); overflow-wrap:anywhere}
-.fb .mpos, .wrongrow .mpos{display:inline; font-size:.82em; font-weight:600; color:var(--quiet)}
+.fb .mpos, .wrongrow .mpos{display:inline-block; font-size:11px; font-weight:700; color:var(--quiet); background:var(--line); border-radius:4px; padding:1px 5px; line-height:1.25; white-space:nowrap}
 .fb .mipa, .wrongrow .mipa{display:inline; font-size:.86em; font-weight:500; color:var(--accent)}
 .qrbtns{display:flex; flex-direction:column; gap:8px; margin-top:16px}
 
