@@ -1,6 +1,6 @@
 /* 「기출의 끝 단어장」 서비스 워커 — 오프라인에서도 열리도록 앱 파일을 캐시한다.
    파일을 바꿔 배포할 때는 아래 CACHE 이름의 버전을 올릴 것 (예: gichul-end-v1 → gichul-end-v2). */
-var CACHE = 'gichul-end-v13';
+var CACHE = 'gichul-end-v14';
 var ASSETS = [
   './',
   './index.html',
