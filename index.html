@@ -1422,7 +1422,7 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
 <script data-goatcounter="https://gichul-end.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>
 /* GoatCounter 방문 통계 보조: 홈 화면(독립 실행) 앱으로 열 때와 홈 화면에 설치될 때를 커스텀 이벤트로 센다.
-   최초 방문(first-open)과 최초 홈 화면 설치(first-install)는 기기당 평생 1회만 localStorage 플래그로 보낸다.
+   최초 방문(first-open)·최초 홈 화면 설치(first-install)·홈 화면 앱 첫 실행(first-standalone)은 기기당 평생 1회만 localStorage 플래그로 보낸다.
    localhost·file·자동화(navigator.webdriver) 환경에서는 보내지 않는다. 화면에는 아무것도 표시하지 않는다. */
 (function () {
   var SKIP = false;
@@ -1471,6 +1471,7 @@ html:not([data-tts="on"]) .speakbtn{display:none !important}
     if (standalone) {
       gcEvent('open-standalone', '홈 화면 앱으로 열기');
       gcOnce('gc_first_install_sent', 'first-install', '최초 홈화면 설치(기기당 1회)');
+      gcOnce('gc_first_standalone_sent', 'first-standalone', '최초 홈 화면 앱 실행(기기당 1회)');
     }
   } catch (e) {}
   window.addEventListener('appinstalled', function () {
